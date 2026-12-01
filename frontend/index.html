@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Library Manager</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar" id="topbar" hidden>
+      <div class="topbar-brand">
+        <img src="/icon.svg" alt="" class="brand-icon" />
+        <span id="appTitle">Library Manager</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-sm" id="langBtn" type="button">မြန်မာ</button>
+        <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Logout</button>
+      </div>
+    </header>
+
+    <main id="view" class="main-content"></main>
+
+    <nav class="bottom-nav" id="bottomNav" hidden>
+      <a href="#/borrow" data-route="borrow" class="nav-item">
+        <span class="nav-icon">⇄</span>
+        <span class="nav-label" data-i18n="nav_borrow">Borrow</span>
+      </a>
+      <a href="#/books" data-route="books" class="nav-item">
+        <span class="nav-icon">📖</span>
+        <span class="nav-label" data-i18n="nav_books">Books</span>
+      </a>
+      <a href="#/users" data-route="users" class="nav-item">
+        <span class="nav-icon">👤</span>
+        <span class="nav-label" data-i18n="nav_users">Users</span>
+      </a>
+      <a href="#/analysis" data-route="analysis" class="nav-item">
+        <span class="nav-icon">📊</span>
+        <span class="nav-label" data-i18n="nav_analysis">Analysis</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- Form Modal (Add/Edit Book & User) -->
+  <div id="formModal" class="modal" hidden>
+    <div class="modal-card" style="max-height:90dvh;overflow-y:auto">
+      <div class="modal-header">
+        <h3 id="formModalTitle">Form</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeFormModalBtn">✕</button>
+      </div>
+      <div id="formModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="confirmTitle">Confirm</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeConfirmBtn">✕</button>
+      </div>
+      <div id="confirmBody" style="margin-bottom:1rem"></div>
+      <div class="grid-2">
+        <button type="button" class="btn btn-ghost" id="confirmCancelBtn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmOkBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR Scanner Modal -->
+  <div id="scannerModal" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="scannerTitle">Scan QR Code</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeScannerBtn">✕</button>
+      </div>
+      <div class="scanner-box">
+        <video id="scannerVideo" playsinline muted autoplay></video>
+        <div class="scanner-reticle"></div>
+      </div>
+      <p id="scannerStatus" class="muted small">Point camera at QR code...</p>
+      <div class="field" style="margin-top:0.75rem">
+        <label for="scannerManualInput">Or enter / hardware-scan UUID</label>
+        <div class="input-row">
+          <input id="scannerManualInput" type="text" placeholder="Scan or type UUID..." autocomplete="off" />
+          <button type="button" class="btn btn-primary" id="scannerUseBtn">Use</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>

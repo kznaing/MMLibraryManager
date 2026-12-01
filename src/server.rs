@@ -357,7 +357,7 @@ fn handle_login(req: &mut Request, state: &AppState) -> Response<std::io::Cursor
         &body.username,
         &body.password,
         &state.config.admin_username,
-        &state.config.admin_password,
+        &state.config.admin_password_hash,
     ) {
         return err_resp(401, "Invalid username or password");
     }

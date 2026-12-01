@@ -7,10 +7,33 @@ pub fn verify_credentials(
     input_user: &str,
     input_pass: &str,
     expected_user: &str,
-    expected_pass: &str,
+    expected_pass_hash: &str,
 ) -> bool {
     constant_time_eq(input_user.as_bytes(), expected_user.as_bytes())
-        && constant_time_eq(input_pass.as_bytes(), expected_pass.as_bytes())
+        && verify_password_hash(input_pass, expected_pass_hash)
+}
+
+pub fn hash_password_with_salt(password: &str, salt: &str) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(salt.as_bytes());
+    hasher.update(b":");
+    hasher.update(password.as_bytes());
+    let digest = hasher.finalize();
+    format!("{salt}${}", to_hex(&digest))
+}
+
+pub fn verify_password_hash(password: &str, stored: &str) -> bool {
+    let Some((salt, expected_hex)) = stored.split_once('$') else {
+        return false;
+    };
+    if salt.is_empty() || expected_hex.is_empty() {
+        return false;
+    }
+    let computed = hash_password_with_salt(password, salt);
+    let Some((_, computed_hex)) = computed.split_once('$') else {
+        return false;
+    };
+    constant_time_eq(computed_hex.as_bytes(), expected_hex.to_ascii_lowercase().as_bytes())
 }
 
 pub fn create_token(username: &str, secret: &str) -> String {
@@ -107,5 +130,14 @@ mod tests {
         assert_eq!(verify_token(&token, "wrong-secret"), None);
         let tampered = format!("{token}a");
         assert_eq!(verify_token(&tampered, "super-secret"), None);
+    }
+
+    #[test]
+    fn salted_password_hash_verify() {
+        let stored = hash_password_with_salt("admin123", "mysalt");
+        assert!(verify_credentials("admin", "admin123", "admin", &stored));
+        assert!(!verify_credentials("admin", "wrong", "admin", &stored));
+        assert!(!verify_credentials("other", "admin123", "admin", &stored));
+        assert!(!verify_password_hash("admin123", "no-dollar-separator"));
     }
 }

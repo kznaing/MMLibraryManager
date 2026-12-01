@@ -6,7 +6,7 @@ use std::path::Path;
 #[derive(Clone, Debug)]
 pub struct Config {
     pub admin_username: String,
-    pub admin_password: String,
+    pub admin_password_hash: String,
     pub session_secret: String,
     pub database_path: String,
     pub host: String,
@@ -26,10 +26,10 @@ impl Config {
 
         let admin_username = get_val("ADMIN_USERNAME")
             .ok_or_else(|| "ADMIN_USERNAME must be set in .env or environment".to_string())?;
-        let admin_password = get_val("ADMIN_PASSWORD")
-            .ok_or_else(|| "ADMIN_PASSWORD must be set in .env or environment".to_string())?;
+        let admin_password_hash = get_val("ADMIN_PASSWORD_HASH")
+            .ok_or_else(|| "ADMIN_PASSWORD_HASH must be set in .env or environment".to_string())?;
         let session_secret = get_val("SESSION_SECRET")
-            .unwrap_or_else(|| format!("{}:{}:library-manager-fallback", admin_username, admin_password));
+            .unwrap_or_else(|| format!("{}:{}:library-manager-fallback", admin_username, admin_password_hash));
         let database_path = get_val("DATABASE_PATH").unwrap_or_else(|| "library.db".to_string());
         let host = get_val("HOST").unwrap_or_else(|| "127.0.0.1".to_string());
         let port = get_val("PORT")
@@ -38,7 +38,7 @@ impl Config {
 
         Ok(Self {
             admin_username,
-            admin_password,
+            admin_password_hash,
             session_secret,
             database_path,
             host,

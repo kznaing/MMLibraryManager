@@ -112,8 +112,8 @@
       app_title: 'စာကြည့်တိုက် စီမံခန့်ခွဲမှု',
       logout: 'ထွက်ရန်',
       nav_borrow: 'ငှား/အပ်',
-      nav_books: 'စာအုပ်',
-      nav_users: 'အသုံးပြုသူ',
+      nav_books: 'စာအုပ်များ',
+      nav_users: 'အသုံးပြုသူများ',
       nav_analysis: 'စာရင်း',
       login_sub: 'စီမံခန့်ခွဲသူ ဝင်ရောက်ရန် (.env)',
       username: 'အသုံးပြုသူအမည်',
@@ -1630,7 +1630,7 @@
                   .map(
                     (h) => `
             <div class="list-item">
-              <span class="badge ${h.kind === 'borrow' ? 'badge-warn' : 'badge-ok'}">${h.kind}</span>
+              <span class="badge ${h.kind === 'borrow' ? 'badge-warn' : 'badge-ok'}">${h.kind === 'borrow' ? t('borrow_tab') : t('return_tab')}</span>
               <strong>${esc(h.book_name)}</strong>
               <span class="muted small mono">${esc(h.timestamp)}</span>
             </div>`
@@ -1686,7 +1686,7 @@
                   .map(
                     (h) => `
             <div class="list-item">
-              <span class="badge ${h.kind === 'borrow' ? 'badge-warn' : 'badge-ok'}">${h.kind}</span>
+              <span class="badge ${h.kind === 'borrow' ? 'badge-warn' : 'badge-ok'}">${h.kind === 'borrow' ? t('borrow_tab') : t('return_tab')}</span>
               <strong>${esc(h.user_name)}</strong>
               <span class="muted small mono">${esc(h.timestamp)}</span>
             </div>`

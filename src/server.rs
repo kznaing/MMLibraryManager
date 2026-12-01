@@ -343,6 +343,27 @@ fn route_api(
             Err(_) => err_resp(400, "Invalid book id"),
         },
 
+        // Backup
+        (Method::Get, ["api", "backup"]) => match db.export_backup_bytes() {
+            Ok(bytes) => {
+                let mut resp = Response::from_data(bytes).with_status_code(StatusCode(200));
+                if let Ok(h) = Header::from_bytes(b"Content-Type", b"application/octet-stream") {
+                    resp.add_header(h);
+                }
+                if let Ok(h) = Header::from_bytes(
+                    b"Content-Disposition",
+                    b"attachment; filename=\"library-backup.db\"",
+                ) {
+                    resp.add_header(h);
+                }
+                if let Ok(h) = Header::from_bytes(b"Cache-Control", b"no-store") {
+                    resp.add_header(h);
+                }
+                resp
+            }
+            Err(e) => db_err_resp(e),
+        },
+
         _ => err_resp(404, "API endpoint not found"),
     }
 }

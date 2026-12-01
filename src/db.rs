@@ -508,6 +508,27 @@ impl Database {
         }
     }
 
+    pub fn export_backup_bytes(&self) -> Result<Vec<u8>, DbError> {
+        let conn = self.conn.lock().map_err(|e| DbError::Internal(e.to_string()))?;
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let tmp_path = std::env::temp_dir().join(format!(
+            "library_backup_{}_{}.db",
+            std::process::id(),
+            nanos
+        ));
+        let _ = std::fs::remove_file(&tmp_path);
+        let tmp_str = tmp_path
+            .to_str()
+            .ok_or_else(|| DbError::Internal("Invalid temp path".into()))?;
+        conn.execute("VACUUM INTO ?1", params![tmp_str])?;
+        let bytes = std::fs::read(&tmp_path).map_err(|e| DbError::Internal(e.to_string()));
+        let _ = std::fs::remove_file(&tmp_path);
+        bytes
+    }
+
     pub fn get_user_by_id(&self, id: i64) -> Result<User, DbError> {
         let conn = self.conn.lock().map_err(|e| DbError::Internal(e.to_string()))?;
         query_user_where(&conn, "u.id = ?1", params![id])?
@@ -1172,5 +1193,8 @@ mod tests {
         assert_eq!(book_detail.borrow_count, 1);
         assert_eq!(book_detail.return_count, 1);
         assert!(book_detail.current_holder.is_none());
+
+        let backup = db.export_backup_bytes().unwrap();
+        assert!(backup.starts_with(b"SQLite format 3\0"));
     }
 }

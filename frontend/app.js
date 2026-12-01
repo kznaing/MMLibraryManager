@@ -107,6 +107,7 @@
       mark_damaged_on_return: 'Book is damaged',
       prev: '← Prev',
       next: 'Next →',
+      download_backup: 'Download SQLite Backup',
     },
     my: {
       app_title: 'စာကြည့်တိုက် စီမံခန့်ခွဲမှု',
@@ -209,6 +210,7 @@
       mark_damaged_on_return: 'စာအုပ်ပျက်စီးနေသည်',
       prev: '← ရှေ့',
       next: 'နောက် →',
+      download_backup: 'SQLite အရန်သိမ်းဖိုင် ဒေါင်းလုဒ်',
     },
   };
 
@@ -1489,6 +1491,10 @@
           </div>
 
           <div class="card">
+            <button type="button" class="btn btn-secondary btn-block" id="downloadBackupBtn">⬇ ${t('download_backup')}</button>
+          </div>
+
+          <div class="card">
             <h3>${t('active_borrows')} (${s.active_borrows.length})</h3>
             ${
               s.active_borrows.length === 0
@@ -1524,6 +1530,31 @@
             }
           </div>
         `;
+        $('#downloadBackupBtn').addEventListener('click', async () => {
+          try {
+            const res = await fetch('/api/backup', { credentials: 'same-origin' });
+            if (!res.ok) {
+              if (res.status === 401) {
+                state.user = null;
+                location.hash = '#/login';
+              }
+              throw new Error(`Backup failed (${res.status})`);
+            }
+            const blob = await res.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const stamp = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `library-backup-${stamp}.db`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('Backup downloaded');
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        });
       } else if (tab === 'users') {
         const rows = await api('/api/analysis/users');
         body.innerHTML = `

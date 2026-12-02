@@ -1,7 +1,23 @@
 use sha2::{Digest, Sha256};
+use std::fs::File;
+use std::io::Read;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const SESSION_TTL_SECS: u64 = 60 * 60 * 24 * 7; // 7 days
+
+pub fn generate_random_hex(num_bytes: usize) -> String {
+    let mut buf = vec![0u8; num_bytes];
+    if let Ok(mut f) = File::open("/dev/urandom") {
+        if f.read_exact(&mut buf).is_ok() {
+            return to_hex(&buf);
+        }
+    }
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    format!("{nanos:016x}")
+}
 
 pub fn verify_credentials(
     input_user: &str,
@@ -134,7 +150,9 @@ mod tests {
 
     #[test]
     fn salted_password_hash_verify() {
-        let stored = hash_password_with_salt("admin123", "mysalt");
+        let salt = generate_random_hex(8);
+        assert_eq!(salt.len(), 16);
+        let stored = hash_password_with_salt("admin123", &salt);
         assert!(verify_credentials("admin", "admin123", "admin", &stored));
         assert!(!verify_credentials("admin", "wrong", "admin", &stored));
         assert!(!verify_credentials("other", "admin123", "admin", &stored));

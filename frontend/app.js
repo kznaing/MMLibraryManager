@@ -108,6 +108,13 @@
       prev: '← Prev',
       next: 'Next →',
       download_backup: 'Download SQLite Backup',
+      change_password: 'Change Password',
+      current_password: 'Current Password',
+      new_password: 'New Password (min 8 chars)',
+      confirm_password: 'Confirm New Password',
+      password_min_8: 'Password must be at least 8 characters',
+      password_mismatch: 'Passwords do not match',
+      password_updated: 'Password updated',
     },
     my: {
       app_title: 'စာကြည့်တိုက် စီမံခန့်ခွဲမှု',
@@ -211,6 +218,13 @@
       prev: '← ရှေ့',
       next: 'နောက် →',
       download_backup: 'SQLite အရန်သိမ်းဖိုင် ဒေါင်းလုဒ်',
+      change_password: 'စကားဝှက်ပြောင်းရန်',
+      current_password: 'လက်ရှိ စကားဝှက်',
+      new_password: 'စကားဝှက်အသစ် (အနည်းဆုံး ၈ လုံး)',
+      confirm_password: 'စကားဝှက်အသစ် အတည်ပြုရန်',
+      password_min_8: 'စကားဝှက်သည် အနည်းဆုံး ၈ လုံး ရှိရမည်',
+      password_mismatch: 'စကားဝှက်နှစ်ခု မတူညီပါ',
+      password_updated: 'စကားဝှက် ပြောင်းလဲပြီးပါပြီ',
     },
   };
 
@@ -557,6 +571,56 @@
     renderPreview();
     return () => current;
   }
+
+  $('#changePassBtn').addEventListener('click', () => {
+    openFormModal(
+      t('change_password'),
+      `
+        <form id="changePassForm">
+          <div class="field">
+            <label>${t('current_password')}</label>
+            <input id="cpCurrent" type="password" required autocomplete="current-password" />
+          </div>
+          <div class="field">
+            <label>${t('new_password')}</label>
+            <input id="cpNew" type="password" required minlength="8" autocomplete="new-password" />
+          </div>
+          <div class="field">
+            <label>${t('confirm_password')}</label>
+            <input id="cpConfirm" type="password" required minlength="8" autocomplete="new-password" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">${t('change_password')}</button>
+        </form>
+      `
+    );
+
+    $('#changePassForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const current_password = $('#cpCurrent').value;
+      const new_password = $('#cpNew').value;
+      const confirm_password = $('#cpConfirm').value;
+
+      if (new_password.length < 8) {
+        showToast(t('password_min_8'), 'error');
+        return;
+      }
+      if (new_password !== confirm_password) {
+        showToast(t('password_mismatch'), 'error');
+        return;
+      }
+
+      try {
+        await api('/api/change-password', {
+          method: 'POST',
+          body: { current_password, new_password },
+        });
+        closeFormModal();
+        showToast(t('password_updated'));
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
 
   $('#logoutBtn').addEventListener('click', () => {
     openConfirmModal(

@@ -12,25 +12,21 @@ Standalone Rust web application with an embedded mobile-first PWA frontend (Engl
 - Summary, per-user, and per-book analysis
 
 ## Quick Start
-1. Copy `.env.example` to `.env`:
+1. Generate `.env` interactively (creates a random `SESSION_SECRET` and salted `ADMIN_PASSWORD_HASH`):
+   ```bash
+   ./release/library-manager --init-env
+   ```
+   Or copy `.env.example` to `.env` and generate `ADMIN_PASSWORD_HASH` manually:
    ```bash
    cp .env.example .env
-   ```
-2. Generate a salted password hash and put it in `.env` as `ADMIN_PASSWORD_HASH`:
-   ```bash
    ./release/library-manager --hash-password
    ```
-   Or pass the password as an argument:
+   You can also view all CLI options and `.env` variables with:
    ```bash
-   ./release/library-manager --hash-password 'your-strong-password'
+   ./release/library-manager -h
    ```
-   Alternatively, generate `salt$sha256_hex` (`SHA256("<salt>:<password>")`) with `sha256sum`:
-   ```bash
-   SALT=$(openssl rand -hex 8)
-   HASH=$(printf '%s:%s' "$SALT" 'your-strong-password' | sha256sum | awk '{print $1}')
-   echo "ADMIN_PASSWORD_HASH=${SALT}\$${HASH}"
-   ```
-3. Run the standalone release binary:
+   (Admin password can also be changed later from the UI via the `🔑` button in the top bar; minimum 8 characters.)
+2. Run the standalone release binary:
    ```bash
    ./release/library-manager
    ```

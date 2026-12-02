@@ -1,9 +1,12 @@
-use crate::auth::{create_token, verify_credentials, verify_token};
-use crate::config::Config;
+use crate::auth::{
+    create_token, generate_random_hex, hash_password_with_salt, verify_credentials, verify_token,
+};
+use crate::config::{update_dotenv_key, Config};
 use crate::db::{BookInput, Database, DbError, UserInput};
 use serde::{Deserialize, Serialize};
 use std::io::Read;
-use std::sync::Arc;
+use std::path::Path;
+use std::sync::{Arc, RwLock};
 use std::thread;
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
@@ -18,12 +21,19 @@ const ICON_SVG: &str = include_str!("../frontend/icon.svg");
 pub struct AppState {
     pub config: Config,
     pub db: Database,
+    pub password_hash: Arc<RwLock<String>>,
 }
 
 #[derive(Deserialize)]
 struct LoginReq {
     username: String,
     password: String,
+}
+
+#[derive(Deserialize)]
+struct ChangePasswordReq {
+    current_password: String,
+    new_password: String,
 }
 
 #[derive(Deserialize)]
@@ -111,6 +121,9 @@ fn handle_request(req: &mut Request, state: &AppState) -> Response<std::io::Curs
 
         if method == Method::Get && path == "/api/me" {
             return json_resp(200, &serde_json::json!({ "username": username }));
+        }
+        if method == Method::Post && path == "/api/change-password" {
+            return handle_change_password(req, state);
         }
 
         return route_api(req, method, path, query_str, &state.db);
@@ -374,11 +387,16 @@ fn handle_login(req: &mut Request, state: &AppState) -> Response<std::io::Cursor
         Err(r) => return r,
     };
 
+    let current_hash = match state.password_hash.read() {
+        Ok(guard) => guard.clone(),
+        Err(_) => return err_resp(500, "Internal state lock error"),
+    };
+
     if !verify_credentials(
         &body.username,
         &body.password,
         &state.config.admin_username,
-        &state.config.admin_password_hash,
+        &current_hash,
     ) {
         return err_resp(401, "Invalid username or password");
     }
@@ -399,6 +417,48 @@ fn handle_login(req: &mut Request, state: &AppState) -> Response<std::io::Cursor
         resp.add_header(h);
     }
     resp
+}
+
+fn handle_change_password(
+    req: &mut Request,
+    state: &AppState,
+) -> Response<std::io::Cursor<Vec<u8>>> {
+    let body: ChangePasswordReq = match read_json(req) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
+
+    if body.new_password.chars().count() < 8 {
+        return err_resp(400, "New password must be at least 8 characters");
+    }
+
+    let current_hash = match state.password_hash.read() {
+        Ok(guard) => guard.clone(),
+        Err(_) => return err_resp(500, "Internal state lock error"),
+    };
+
+    if !verify_credentials(
+        &state.config.admin_username,
+        &body.current_password,
+        &state.config.admin_username,
+        &current_hash,
+    ) {
+        return err_resp(401, "Current password is incorrect");
+    }
+
+    let salt = generate_random_hex(8);
+    let new_hash = hash_password_with_salt(&body.new_password, &salt);
+
+    if let Err(e) = update_dotenv_key(Path::new(".env"), "ADMIN_PASSWORD_HASH", &new_hash) {
+        return err_resp(500, &format!("Failed to update .env: {e}"));
+    }
+
+    match state.password_hash.write() {
+        Ok(mut guard) => *guard = new_hash,
+        Err(_) => return err_resp(500, "Internal state lock error"),
+    }
+
+    json_resp(200, &serde_json::json!({ "ok": true }))
 }
 
 fn authenticate(req: &Request, secret: &str) -> Option<String> {
